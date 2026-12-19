@@ -26,12 +26,6 @@ jobs:
           cargo fmt --all
           git diff --no-color -- '*.rs'
           git restore --worktree -- '*.rs'
-      - name: Generate the initial dependency lock
-        run: |
-          cargo generate-lockfile
-          echo LOCK_BEGIN
-          cat Cargo.lock
-          echo LOCK_END
       - name: Check the crate
         run: cargo clippy --locked --all-targets -- -D warnings
       - name: Run tests
