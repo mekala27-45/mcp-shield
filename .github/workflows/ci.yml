@@ -21,13 +21,42 @@ jobs:
           persist-credentials: false
       - name: Install pinned toolchain
         run: rustup toolchain install 1.90.0 --profile minimal --component rustfmt --component clippy
-      - name: Show the formatting patch
-        run: |
-          cargo fmt --all
-          git diff --no-color -- '*.rs'
-          git restore --worktree -- '*.rs'
-      - name: Check the crate
+      - name: Check formatting
+        run: cargo fmt --all -- --check
+      - name: Run Clippy
         run: cargo clippy --locked --all-targets -- -D warnings
       - name: Run tests
-        if: always()
         run: cargo test --locked --all-targets
+      - name: Validate the bundled policy and the quickstart response
+        run: |
+          cargo run --locked --quiet -- --check
+          echo '{"id":1,"tool":"read_file","arguments":{"path":"README.md"}}' | cargo run --locked --quiet -- --stdio > actual.json
+          grep -Fx '{"id":1,"status":"allowed","risk_score":0,"arguments":{"path":"README.md"}}' actual.json
+
+  tag:
+    needs: check
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && startsWith(github.event.head_commit.message, 'chore(release): verify and tag v')
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          fetch-depth: 0
+      - name: Tag only the verified version and commit
+        run: |
+          set -euo pipefail
+          version=$(python3 -c 'import tomllib; print(tomllib.load(open("Cargo.toml","rb"))["package"]["version"])')
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          tag="v$version"
+          test "$(git log -1 --format=%s)" = "chore(release): verify and tag $tag"
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          if git show-ref --verify --quiet "refs/tags/$tag"; then
+            test "$(git rev-list -n1 "$tag")" = "$GITHUB_SHA"
+          else
+            git config user.name 'Ajay Mekala'
+            git config user.email '198168900+mekala27-45@users.noreply.github.com'
+            git tag -a "$tag" "$GITHUB_SHA" -m "mcp-shield $tag"
+            git push origin "refs/tags/$tag"
+          fi

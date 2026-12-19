@@ -166,7 +166,10 @@ fn stdout_and_audit_streams_exclude_sensitive_values() {
         assert!(!text.contains("token123"));
         assert!(!text.contains("token456"));
         assert!(!text.contains("PRIVATE"));
-        let rows: Vec<Value> = text.lines().map(|s| serde_json::from_str(s).unwrap()).collect();
+        let rows: Vec<Value> = text
+            .lines()
+            .map(|s| serde_json::from_str(s).unwrap())
+            .collect();
         assert_eq!(rows.len(), 3);
         if channel == &output.stderr {
             assert_eq!(rows[0]["request_id"], 10);
