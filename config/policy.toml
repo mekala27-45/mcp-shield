@@ -1,0 +1,18 @@
+max_risk_score = 60
+
+allowed_tools = ["read_file", "search_docs", "run_tests", "list_dir", "query_metrics"]
+
+blocked_egress_domains = [
+  "webhook.site",
+  "requestbin.com",
+  "ngrok.io",
+  "pastebin.com",
+  "transfer.sh"
+]
+
+redaction_patterns = [
+  '(?i)AKIA[0-9A-Z]{16}',
+  '(?i)sk-[a-zA-Z0-9_-]{20,}',
+  '(?i)ghp_[a-zA-Z0-9]{36}',
+  '(?i)bearer\s+[a-z0-9\-._~+/]+=*'
+]
